@@ -1,0 +1,229 @@
+{
+  "schema_version": "0.3.0",
+  "project": {
+    "name": "image-analysis-demo",
+    "title": "Fictional image analysis example"
+  },
+  "sources": [
+    {
+      "id": "analysis",
+      "type": "notebook",
+      "path": "analysis.example.ipynb"
+    },
+    {
+      "id": "implementation",
+      "type": "python",
+      "path": "analysis_helpers.example.py"
+    }
+  ],
+  "targets": [
+    "metrics"
+  ],
+  "example": {
+    "kind": "official_example",
+    "path": "metadata.csv",
+    "reason": "Small public example with a known result.",
+    "run_command": "Not executed; recommended only."
+  },
+  "execution": {
+    "status": "not_executed",
+    "evidence": []
+  },
+  "validation": {
+    "status": "not_validated",
+    "cases": [
+      {
+        "id": "normalize_minimal",
+        "task": "normalize",
+        "inputs": {
+          "dataset": ["a", "b"]
+        },
+        "setup_files": [],
+        "expected_outputs": {
+          "normalized": ["a", "b", "a", "b"]
+        },
+        "compare": "exact",
+        "timeout_seconds": 10
+      }
+    ]
+  },
+  "environment": {
+    "python": "unknown",
+    "dependencies": [
+      {
+        "name": "csv",
+        "version": "stdlib",
+        "evidence": "notebook import"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "load_data",
+      "name": "Load image metadata",
+      "kind": "data_analysis",
+      "summary": "Load the image metadata table.",
+      "code": {
+        "source": "analysis",
+        "cells": [1]
+      },
+      "evidence": [
+        {
+          "source": "analysis",
+          "locator": "cell:1"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "metadata",
+          "type": "path",
+          "format": "path",
+          "required": true,
+          "path": "metadata.csv"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "dataset",
+          "type": "table",
+          "format": "json",
+          "variable": "dataset"
+        }
+      ],
+      "depends_on": [],
+      "composition_mode": "standalone",
+      "cli": true,
+      "conversion_status": "extractable",
+      "implementation": {
+        "strategy": "reuse_package",
+        "reference": "csv",
+        "api": "reader",
+        "version": "stdlib"
+      },
+      "confidence": "explicit",
+      "unknowns": []
+    },
+    {
+      "id": "normalize",
+      "name": "Normalize measurements",
+      "kind": "algorithm_operator",
+      "summary": "Normalize measurement columns.",
+      "code": {
+        "source": "analysis",
+        "cells": [2]
+      },
+      "evidence": [
+        {
+          "source": "analysis",
+          "locator": "cell:2"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "table",
+          "format": "json",
+          "required": true,
+          "variable": "dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "normalized",
+          "type": "table",
+          "format": "json",
+          "variable": "normalized"
+        }
+      ],
+      "depends_on": [
+        "load_data"
+      ],
+      "composition_mode": "both",
+      "cli": true,
+      "conversion_status": "extractable",
+      "implementation": {
+        "strategy": "reimplement",
+        "reference": "analysis.example.ipynb cell:2"
+      },
+      "confidence": "inferred",
+      "unknowns": []
+    },
+    {
+      "id": "compare",
+      "name": "Compare model outputs",
+      "kind": "workflow_step",
+      "summary": "Aggregate and compare model metrics.",
+      "code": {
+        "source": "implementation",
+        "symbol": "compare"
+      },
+      "evidence": [
+        {
+          "source": "implementation",
+          "locator": "compare"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "normalized",
+          "type": "table",
+          "format": "json",
+          "required": true,
+          "variable": "normalized"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "metrics",
+          "type": "number",
+          "format": "json",
+          "variable": "metrics"
+        }
+      ],
+      "depends_on": [
+        "normalize"
+      ],
+      "composition_mode": "workflow",
+      "cli": false,
+      "conversion_status": "extractable",
+      "implementation": {
+        "strategy": "reuse_repository",
+        "reference": "analysis_helpers.example.py",
+        "api": "compare"
+      },
+      "confidence": "inferred",
+      "unknowns": [
+        "The evaluation split is not stated."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": {
+        "task": "load_data",
+        "port": "dataset"
+      },
+      "to": {
+        "task": "normalize",
+        "port": "dataset"
+      }
+    },
+    {
+      "from": {
+        "task": "normalize",
+        "port": "normalized"
+      },
+      "to": {
+        "task": "compare",
+        "port": "normalized"
+      }
+    }
+  ],
+  "deliverables": [
+    "python_cli",
+    "workflow_dag"
+  ],
+  "open_questions": [
+    "Which evaluation split should be used?"
+  ]
+}
